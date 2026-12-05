@@ -89,6 +89,7 @@ export async function seedDatabase(db) {
   seedGuertel(db)
   seedExpressModelle(db)
   seedLegalDocs(db)
+  telefonAusRechtstexten(db)
   // Nach den Rechtstexten: Die Rechnungsangaben lesen aus dem Impressum, und
   // das soll geprüft sein, bevor daraus eine Anschrift auf einer Rechnung wird.
   seedRechnungsangaben(db)
@@ -3180,6 +3181,46 @@ function benenneSohlenGruppen(db) {
     geaendert++
   }
   if (geaendert) console.log(`✅ Umbenannt: ${geaendert} Sohlengruppe(n), Sohlenrand und Laufsohle`)
+}
+
+/**
+ * Die private Telefonnummer aus den gespeicherten Rechtstexten nehmen.
+ *
+ * Die Dateien in rechtstexte/ sind schon bereinigt, aber seedLegalDocs zieht
+ * eine neue Fassung nur nach, wenn in der Datenbank noch genau die zuletzt
+ * gesäte steht. Live stand eine ältere (oder in der Verwaltung bearbeitete)
+ * Fassung, und die Nummer blieb sichtbar.
+ *
+ * Deshalb hier gezielt: nur die Zeile mit der Nummer, sonst nichts. Ein von
+ * Hand bearbeiteter Text bleibt, wie er ist, bis auf diese eine Angabe. Steht
+ * danach genau die Fassung aus der Datei da, wird ihr Fingerabdruck gemerkt,
+ * damit spätere Änderungen wieder von selbst nachziehen.
+ */
+export function telefonAusRechtstexten(db) {
+  const NUMMER = /\+49\s*151\s*26936500/
+  const fingerabdruck = (t) => crypto.createHash('sha256').update(String(t).trim()).digest('hex')
+  let bereinigt = 0
+  for (const { type, datei } of RECHTSTEXTE) {
+    const zeile = db.prepare('SELECT content FROM legal_docs WHERE type = ?').get(type)
+    if (!zeile?.content || !NUMMER.test(zeile.content)) continue
+    const neu = zeile.content
+      // „E-Mail: … · Telefon: +49 …" → nur die E-Mail
+      .replace(/\s*·\s*Telefon:\s*\+49\s*151\s*26936500[^\S\n]*/g, '')
+      // eigene Zeile „Telefon: +49 …"
+      .replace(/^[^\S\n]*Telefon:\s*\+49\s*151\s*26936500[^\S\n]*\n?/gm, '')
+      // falls sie anders eingebettet war: die Nummer selbst
+      .replace(/\+49\s*151\s*26936500/g, '')
+    db.prepare(`UPDATE legal_docs SET content = ?, updated_at = datetime('now') WHERE type = ?`).run(neu, type)
+    const { text } = rechtstextAusDatei(datei)
+    if (text && fingerabdruck(text) === fingerabdruck(neu)) {
+      db.prepare(`
+        INSERT INTO settings (key, value) VALUES (?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+      `).run(`legal_seed_${type}`, fingerabdruck(neu))
+    }
+    bereinigt++
+  }
+  if (bereinigt) console.log(`✅ Telefonnummer aus ${bereinigt} Rechtstext(en) entfernt`)
 }
 
 export function seedLegalDocs(db) {
