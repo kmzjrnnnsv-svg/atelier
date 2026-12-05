@@ -1,8 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
 import { nachladen } from './lib/nachladen'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ProtectedRoute, CMSRoute, AdminRoute, BusinessRoute, ShopRoute, StartRoute } from './components/ProtectedRoute'
+import BaldDa from './screens/BaldDa'
+import { useSeitentitelStore } from './store/seitentitel'
+import { LADEN_OFFEN, VORSCHAU_SCHLUESSEL } from './lib/freigaben'
 import BottomNav from './components/BottomNav'
 import RefErfassung from './components/RefErfassung'
 import VermittlerBanner from './components/VermittlerBanner'
@@ -304,6 +307,47 @@ function AffiliateStart() {
   return user?.is_affiliate ? <Navigate to="/affiliate" replace /> : <AffiliateLanding />
 }
 
+// ── Solange der Laden geschlossen ist (lib/freigaben.js) ─────────────────
+// Was auch dann erreichbar bleibt: die Rechtstexte und die Verwaltung.
+const IMMER_OFFEN = ['/legal', '/login', '/cms', '/verwaltung', '/passwort-neu', '/konto-wiederherstellen']
+const VORSCHAU_SPEICHER = 'as_vorschau'
+
+/**
+ * Darf dieses Gerät den geschlossenen Laden sehen? `?vorschau=atelier`
+ * merkt es sich im Browser, `?vorschau=aus` vergisst es wieder.
+ */
+function vorschauErlaubt() {
+  try {
+    const wert = new URLSearchParams(window.location.search).get('vorschau')
+    if (wert === VORSCHAU_SCHLUESSEL) localStorage.setItem(VORSCHAU_SPEICHER, '1')
+    if (wert === 'aus') localStorage.removeItem(VORSCHAU_SPEICHER)
+    return localStorage.getItem(VORSCHAU_SPEICHER) === '1'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Kopf für die Seiten, die bei geschlossenem Laden erreichbar bleiben
+ * (Rechtstexte, Anmeldung): die Marke als Weg zurück und der Titel der
+ * Seite. Kein Menü, das in den Laden führt.
+ */
+function SchlichterKopf() {
+  const titel = useSeitentitelStore(s => s.titel)
+  return (
+    <header className="haus border-b border-black/[0.07]" style={{ background: '#FFFFFF' }}>
+      <div className="h-14 flex items-center justify-center">
+        <Link to="/" className="text-[15px] tracking-[0.42em] pl-[0.42em] font-light uppercase text-black no-underline">
+          Artisan Sole
+        </Link>
+      </div>
+      {titel && (
+        <h1 className="satz-titel text-[24px] lg:text-[30px] text-black px-5 lg:px-16 pt-6 pb-2 max-w-3xl">{titel}</h1>
+      )}
+    </header>
+  )
+}
+
 function AppRoutes() {
   const location = useLocation()
   // Nimmt `?ref=` auf jeder Seite auf, nicht nur auf der Startseite — seit
@@ -313,11 +357,17 @@ function AppRoutes() {
   const { initStore, affiliatePruefen, ownerPruefen } = useStore()
   const device = useDeviceInfo()
   const isCMS = location.pathname.startsWith('/cms')
+  // Laden geschlossen (lib/freigaben.js)? Dann gibt es auch auf den Seiten,
+  // die erreichbar bleiben (Rechtstexte, Anmeldung), keine Navigation in den
+  // Laden, keinen Verkaufsstreifen und keinen Newsletter.
+  const [vorschau] = useState(vorschauErlaubt)
+  const verwaltung = user?.role === 'admin' || user?.role === 'curator'
+  const ladenZu = !LADEN_OFFEN && !isNative && !vorschau && !verwaltung
   // Corporate-Onepager bringt eine eigene Kopfzeile mit, globale Shop-Nav ausblenden.
   const isCorporateLanding = location.pathname === '/business' || (isBusiness && location.pathname === '/')
   // Eigenständige Vollbild-Seiten (Firmenbereich, Kampagnen-Beitritt) ohne Shop-Nav.
   const isStandalone = location.pathname.startsWith('/business/') || location.pathname.startsWith('/c/')
-  const showNav = !isCMS && !isCorporateLanding && !isStandalone && !hidesNav(location.pathname)
+  const showNav = !ladenZu && !isCMS && !isCorporateLanding && !isStandalone && !hidesNav(location.pathname)
 
   // Der Vermittlerstreifen folgt NICHT der Navigation.
   //
@@ -328,7 +378,7 @@ function AppRoutes() {
   //
   // Ausgenommen bleiben die Bereiche, in denen ein Werbestreifen nichts zu
   // suchen hat: Verwaltung, Firmenseiten und der Affiliate-Bereich selbst.
-  const istLaden = !isCMS && !isCorporateLanding && !isStandalone
+  const istLaden = !ladenZu && !isCMS && !isCorporateLanding && !isStandalone
     && !location.pathname.startsWith('/affiliate') && !location.pathname.startsWith('/vermittler')
   const zeigeVermittler = istLaden && (
     showNav || location.pathname.startsWith('/customize') || location.pathname.startsWith('/schuhe')
@@ -360,6 +410,13 @@ function AppRoutes() {
     // auch für einen Gast schon bestimmen.
     ownerPruefen()
   }, [user])
+
+  // Geschlossen: Jeder sieht „Coming soon", bis auf die Ausnahmen oben,
+  // angemeldete Verwaltungsrollen und Geräte mit Vorschau. In der App
+  // (Capacitor) bleibt alles, wie es ist.
+  const geschlossen = ladenZu
+    && !IMMER_OFFEN.some(p => location.pathname === p || location.pathname.startsWith(p + '/'))
+  if (geschlossen) return <BaldDa />
 
   if (isCMS) {
     return (
@@ -607,6 +664,7 @@ function AppRoutes() {
         {zeigeVermittler && <OwnerBanner />}
         {istLaden && <StartBanner />}
         {showNav && <TopBar />}
+        {ladenZu && location.pathname.startsWith('/legal') && <SchlichterKopf />}
         <Suspense fallback={<DelayedSpinner />}><PageTransition>{routes}</PageTransition></Suspense>
         {showFooter && <Footer />}
         {istLaden && <NewsletterBanner />}
@@ -624,6 +682,7 @@ function AppRoutes() {
         {zeigeVermittler && <OwnerBanner />}
       {istLaden && <StartBanner />}
       {showNav && <TopBar />}
+      {ladenZu && location.pathname.startsWith('/legal') && <SchlichterKopf />}
       {/* Seitlich scrollt hier nie etwas: Ragt ein Element über den Rand
           (etwa ein Bild, das von rechts einblendet), ließ sich vorher die
           ganze Seite verschieben. */}
