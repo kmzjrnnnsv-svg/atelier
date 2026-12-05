@@ -19,12 +19,14 @@ Deutschland
 
 ## Kontakt
 
-Telefon: +49 151 26936500
 E-Mail: kontakt@artisansole.com
 
-> Eine E-Mail-Adresse genügt allein nicht. Es muss ein zweiter, unmittelbarer
-> Weg der Kontaktaufnahme angegeben sein, üblicherweise eine Telefonnummer.
-> Ein reines Kontaktformular reicht nach der Rechtsprechung nicht sicher aus.
+> OFFEN: Die Telefonnummer ist auf Wunsch entfernt. § 5 DDG verlangt neben
+> der E-Mail einen zweiten schnellen, unmittelbaren Kontaktweg. Nach EuGH
+> C-649/17 muss das keine Telefonnummer sein; ein Kontaktformular, auf das
+> zügig geantwortet wird, kann genügen. Bis einer der beiden Wege hier steht,
+> bleibt ein Abmahnrisiko. Möglich: eine Geschäfts- oder Festnetznummer
+> (nicht die private) oder ein für Gäste offenes Kontaktformular.
 
 ## Umsatzsteuer
 

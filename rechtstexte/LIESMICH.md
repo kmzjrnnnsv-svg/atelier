@@ -131,7 +131,7 @@ einem Umsatz gezogen, für den nie Steuer erhoben wurde.
 ## Vor dem Livegang
 
 - [x] Alle `[…]` ersetzt, alle Hinweisblöcke entfernt
-- [x] Impressum vollständig, mit **Telefonnummer**
+- [ ] Impressum: zweiter Kontaktweg fehlt (Telefonnummer auf Wunsch entfernt; Geschäftsnummer oder offenes Kontaktformular nachtragen)
 - [x] Umsatzsteuer-Variante entschieden (Regelbesteuerung, 19 %)
 - [x] Preise mit Hinweis auf enthaltene Umsatzsteuer und Versandkosten
 - [x] Widerrufs-Hinweis im Checkout eingebaut, mit Nachweis an der Bestellung
