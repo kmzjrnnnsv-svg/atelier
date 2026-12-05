@@ -14,7 +14,7 @@
 
 Artisan Sole, Inhaber Qasim Raza
 Robert-Mayer-Straße 29, 60486 Frankfurt am Main
-E-Mail: kontakt@artisansole.com · Telefon: +49 151 26936500
+E-Mail: kontakt@artisansole.com
 
 Einen Datenschutzbeauftragten haben wir nicht bestellt; die gesetzlichen
 Voraussetzungen dafür liegen bei uns nicht vor.
